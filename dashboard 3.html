@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financeiro Pro | Private Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-dim: #8b949e;
+            --blue: #2f81f7;
+            --cyan: #33b3ae;
+            --green: #3fb950;
+            --red: #f85149;
+            --purple: #a371f7;
+            --yellow: #d29922;
+            --input-bg: #21262d;
+            --netflix-bg: #141414;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: #010409;
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- TELA DE SELEÇÃO DE PERFIL (ESTILO STREAMING) --- */
+        #profile-lock-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--netflix-bg);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.3s ease;
+        }
+
+        #profile-lock-screen.hidden { display: none; }
+
+        .profile-title {
+            font-size: 3.5vw;
+            color: #fff;
+            margin-bottom: 40px;
+            font-weight: 500;
+        }
+
+        .profile-list {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .profile-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            width: 150px;
+            transition: transform 0.2s;
+        }
+
+        .profile-item:hover { transform: scale(1.1); }
+
+        .profile-avatar {
+            width: 130px;
+            height: 130px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .profile-name {
+            color: #808080;
+            font-size: 1.1rem;
+            transition: color 0.2s;
+        }
+
+        .profile-item:hover .profile-name { color: #fff; }
+
+        .avatar-red { background: #e50914; }
+        .avatar-blue { background: #2f81f7; }
+        .avatar-green { background: #3fb950; }
+        .avatar-purple { background: #a371f7; }
+        .avatar-yellow { background: #d29922; }
+
+        /* --- MODAL DE SENHA --- */
+        #password-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 10000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .password-content {
+            text-align: center;
+            background: #181818;
+            padding: 40px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .password-content h2 { margin-bottom: 20px; color: #fff; font-size: 1.5rem; }
+        .password-content p { color: #8b949e; margin-bottom: 20px; font-size: 14px; }
+        
+        .password-content input {
+            background: #333;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 15px;
+            font-size: 28px;
+            width: 180px;
+            text-align: center;
+            letter-spacing: 10px;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .btn-pass-cancel {
+            margin-top: 30px;
+            background: transparent;
+            color: #aaa;
+            border: 1px solid #444;
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-pass-cancel:hover { background: #333; color: #fff; }
+
+        /* --- DASHBOARD HEADER --- */
+        header {
+            background-color: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-logged {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--blue);
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .user-avatar-small {
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: white;
+        }
+
+        .month-nav {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: #0d1117;
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .month-nav.hidden { visibility: hidden; opacity: 0; }
+
+        .btn-nav {
+            background: var(--blue);
+            color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-weight: bold;
+        }
+
+        #monthTitle { min-width: 100px; text-align: center; font-weight: bold; text-transform: uppercase; color: var(--blue); }
+
+        .tabs { display: flex; gap: 10px; }
+
+        .tab-btn {
+            background: transparent; color: var(--text-dim); border: 1px solid var(--border);
+            padding: 8px 16px; border-radius: 6px; cursor: pointer;
+        }
+
+        .tab-btn.active { background: var(--blue); color: white; border-color: var(--blue); }
+
+        main { flex: 1; padding: 20px; overflow-y: auto; display: none; }
+        main.active { display: grid; gap: 20px; }
+
+        #view-cpa-bau { grid-template-columns: 1fr 380px; }
+        #view-lucros { grid-template-columns: 280px 1fr 280px; }
+        #view-gastos { grid-template-columns: 1fr 1fr 1fr; }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; }
+        .card-title {
+            padding: 10px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border);
+            font-size: 11px; font-weight: bold; text-align: center; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+
+        .scroll-area { overflow-y: auto; flex: 1; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+        td, th { padding: 8px; border: 1px solid var(--border); text-align: center; overflow: hidden; }
+        
+        input { background: transparent; border: none; color: white; width: 100%; text-align: center; outline: none; font-weight: bold; font-size: 14px; padding: 4px 0; }
+        input:focus { background: rgba(47, 129, 247, 0.15); box-shadow: inset 0 0 0 2px var(--blue); }
+
+        .meta-container {
+            background: #1c212b; border-radius: 20px; padding: 20px; display: flex; align-items: center; gap: 20px; color: white; border: 1px solid #2d333b;
+        }
+
+        .meta-visual { position: relative; width: 100px; height: 100px; }
+        .meta-info { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .meta-header-row { display: flex; align-items: center; gap: 10px; }
+
+        .meta-box-input {
+            background: rgba(255,255,255,0.05); border: 1px solid #444c56; border-radius: 8px; padding: 4px 10px;
+            display: flex; align-items: center; gap: 5px; font-size: 11px; color: #8b949e;
+        }
+
+        .meta-box-input input { width: 60px; color: var(--cyan); font-size: 16px; text-align: left; padding: 0; }
+
+        .status-badge {
+            background: rgba(47, 129, 247, 0.2); color: #58a6ff; font-size: 9px; font-weight: bold;
+            padding: 3px 10px; border-radius: 20px; text-transform: uppercase;
+        }
+
+        .percent-display { font-size: 42px; font-weight: 800; margin: -5px 0; }
+        .lack-display { font-size: 16px; color: var(--cyan); font-weight: 600; }
+
+        .sheet-header { 
+            position: sticky; top: 0; background-color: var(--green) !important; color: black !important; 
+            font-weight: bold; z-index: 10;
+        }
+        .cell-bonus.pos, .cell-lucro.pos { background-color: var(--green); color: black; }
+        .cell-lucro.neg { background-color: var(--red); color: black; }
+
+        .bg-neutral-input { background: var(--input-bg); }
+        .bg-green-input { background: #1a331f; color: var(--green); }
+        .bg-yellow-input { background: #332b1a; color: var(--yellow); }
+        .bg-purple-input { background: #261a33; color: var(--purple); }
+
+        .kpi-card { background: var(--card); border: 1px solid var(--border); padding: 12px; border-radius: 8px; text-align: center; }
+        .kpi-label { font-size: 10px; color: var(--text-dim); margin-bottom: 4px; font-weight: bold; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: bold; }
+
+        .cpa-summary-card {
+            background: linear-gradient(145deg, #1c2128, #161b22); border: 1px solid var(--border);
+            border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .cpa-stat-box {
+            padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .cpa-val-large { font-size: 22px; font-weight: 900; }
+
+        .footer-summary {
+            grid-column: 1 / -1; display: flex; justify-content: space-around;
+            background: var(--card); padding: 20px; border: 1px solid var(--border); border-radius: 8px;
+        }
+
+        .del-row { color: var(--red); cursor: pointer; font-weight: bold; font-size: 16px; width: 30px; }
+        .btn-add { background: var(--border); border: none; color: var(--text); padding: 8px; width: 100%; cursor: pointer; font-size: 11px; }
+
+        .gauge-container {
+            position: relative; height: 140px; width: 100%;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .gauge-text { position: absolute; text-align: center; top: 60%; transform: translateY(-50%); }
+        .gauge-percent { font-size: 18px; font-weight: 900; color: var(--green); }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+    </style>
+</head>
+<body>
+
+<!-- TELA DE SELEÇÃO DE PERFIL -->
+<div id="profile-lock-screen">
+    <h1 class="profile-title">Quem está a entrar?</h1>
+    <div class="profile-list" id="profile-list"></div>
+</div>
+
+<!-- MODAL DE SENHA -->
+<div id="password-modal">
+    <div class="password-content">
+        <div id="pin-avatar-preview" class="profile-avatar" style="width: 80px; height: 80px; margin: 0 auto 20px; font-size: 30px;"></div>
+        <h2>Acessar Perfil: <span id="pin-profile-name"></span></h2>
+        <p>Insira seu PIN de 4 dígitos.</p>
+        <input type="password" id="pin-input" maxlength="4" placeholder="••••">
+        <div id="pin-error" style="color: var(--red); margin-top: 15px; font-size: 14px; font-weight: bold; display: none;">PIN INCORRETO!</div>
+        <br>
+        <button class="btn-pass-cancel" onclick="closePinModal()">VOLTAR</button>
+    </div>
+</div>
+
+<!-- CABEÇALHO DO DASHBOARD -->
+<header id="main-header" style="display: none;">
+    <div class="user-logged">
+        <div id="user-avatar-current" class="user-avatar-small"></div>
+        <span id="display-user-name"></span>
+        <button onclick="logout()" style="background: none; border: 1px solid var(--border); color: var(--text-dim); font-size: 9px; padding: 4px 8px; cursor: pointer; margin-left: 10px; border-radius: 4px; text-transform: uppercase;">Sair</button>
+    </div>
+
+    <div class="month-nav" id="month-selector">
+        <button class="btn-nav" onclick="changeMonth(-1)">‹</button>
+        <span id="monthTitle">Março</span>
+        <button class="btn-nav" onclick="changeMonth(1)">›</button>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-cpa-bau" onclick="showTab('cpa-bau')">CPA-BAÚ</button>
+        <button class="tab-btn" id="tab-lucros" onclick="showTab('lucros')">MEUS GANHOS</button>
+        <button class="tab-btn" id="tab-gastos" onclick="showTab('gastos')">GASTOS PESSOAIS</button>
+    </div>
+</header>
+
+<!-- ABA 1: CPA-BAÚ -->
+<main id="view-cpa-bau">
+    <div class="card">
+        <div class="card-title">CPA / BAÚ - CONTROLO OPERACIONAL</div>
+        <div class="scroll-area">
+            <table>
+                <thead>
+                    <tr class="sheet-header">
+                        <th style="width: 50px;">DIA</th>
+                        <th>DEPÓSITO</th>
+                        <th>SAQUE</th>
+                        <th>BAÚ</th>
+                        <th>BÔNUS</th>
+                        <th>LUCRO</th>
+                    </tr>
+                </thead>
+                <tbody id="table-cpa-body"></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div style="display: flex; flex-direction: column; gap: 15px;">
+        <div class="meta-container">
+            <div class="meta-visual"><canvas id="chartDailyMeta" width="100" height="100"></canvas></div>
+            <div class="meta-info">
+                <div class="meta-header-row">
+                    <div class="meta-box-input">META <input type="number" id="input-meta-diaria" oninput="updateDailyMeta(this.value)"></div>
+                    <div id="status-meta" class="status-badge">EM ANDAMENTO</div>
+                </div>
+                <div class="percent-display" id="label-meta-percent">0%</div>
+                <div class="lack-display" id="label-meta-falta">Faltam R$ 0</div>
+            </div>
+        </div>
+
+        <div class="cpa-summary-card">
+            <div class="cpa-stat-box" style="background: rgba(63, 185, 80, 0.1); border-color: rgba(63, 185, 80, 0.2);">
+                <div class="kpi-label" style="color: var(--green)">LUCRO TOTAL DO MÊS</div>
+                <div class="cpa-val-large" id="cpa-total-lucro" style="color: var(--green)">R$ 0</div>
+            </div>
+            <div class="cpa-stat-box" style="background: rgba(47, 129, 247, 0.1); border-color: rgba(47, 129, 247, 0.2);">
+                <div class="kpi-label" style="color: var(--blue)">TOTAL DEPÓSITO</div>
+                <div class="cpa-val-large" id="cpa-total-deposito" style="color: var(--blue)">R$ 0</div>
+            </div>
+            <div class="cpa-stat-box" style="background: rgba(210, 153, 34, 0.1); border-color: rgba(210, 153, 34, 0.2);">
+                <div class="kpi-label" style="color: var(--yellow)">TOTAL SAQUE</div>
+                <div class="cpa-val-large" id="cpa-total-saque" style="color: var(--yellow)">R$ 0</div>
+            </div>
+        </div>
+        <button id="btn-reset-perfil" onclick="resetData()" style="color: var(--red); background: none; border: 1px solid var(--border); cursor: pointer; font-size: 10px; padding: 10px; border-radius: 6px;">LIMPAR MEUS DADOS</button>
+    </div>
+</main>
+
+<!-- ABA 2: MEUS GANHOS -->
+<main id="view-lucros">
+    <div class="card">
+        <div class="card-title">Lucro Diário Manual</div>
+        <div class="scroll-area">
+            <table>
+                <thead><tr style="color: var(--text-dim);"><th>DIA</th><th>VALOR</th></tr></thead>
+                <tbody id="table-dias"></tbody>
+            </table>
+        </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 15px;">
+        <div class="kpi-card">
+            <div class="kpi-label">LUCRO NO MÊS</div>
+            <div class="kpi-value" id="val-lucro-mes" style="color: var(--blue);">R$ 0</div>
+        </div>
+        <div class="card" style="height: 230px;">
+            <div class="card-title">Evolução Diária</div>
+            <div style="padding: 10px; flex: 1;"><canvas id="chartDaily"></canvas></div>
+        </div>
+        <div class="card" style="height: 230px;">
+            <div class="card-title">Evolução Mensal</div>
+            <div style="padding: 10px; flex: 1;"><canvas id="chartMonthly"></canvas></div>
+        </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 15px;">
+        <div class="card" style="flex: 2;">
+            <div class="card-title">Histórico Anual</div>
+            <div class="scroll-area">
+                <table id="hist-lucro">
+                    <thead><tr style="color: var(--text-dim);"><th>MÊS</th><th>LUCRO</th></tr></thead>
+                    <tbody id="hist-lucro-body"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">META ANUAL (150K)</div>
+            <div class="gauge-container">
+                <canvas id="chartGauge"></canvas>
+                <div class="gauge-text">
+                    <div class="gauge-percent" id="val-percent-meta">0%</div>
+                    <div class="gauge-label" id="val-total-anual" style="font-size: 10px;">R$ 0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ABA 3: GASTOS PESSOAIS -->
+<main id="view-gastos">
+    <div class="card">
+        <div class="card-title" style="color: var(--green);">MÃE / CASA / FIXO</div>
+        <div class="scroll-area">
+            <table>
+                <thead><tr style="color: var(--text-dim);"><th>DESCRIÇÃO</th><th>VALOR</th><th></th></tr></thead>
+                <tbody id="list-fixo"></tbody>
+            </table>
+            <button class="btn-add" onclick="addRow('fixo')">+ Item Fixo</button>
+        </div>
+        <div style="padding: 10px; text-align: center; border-top: 1px solid var(--border);">
+            <div class="kpi-label">SUBTOTAL</div>
+            <div id="sub-fixo" style="font-weight: bold; color: var(--green);">R$ 0</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title" style="color: var(--yellow);">VARIADOS / LANCHES</div>
+        <div class="scroll-area">
+            <table>
+                <thead><tr style="color: var(--text-dim);"><th>DESCRIÇÃO</th><th>VALOR</th><th></th></tr></thead>
+                <tbody id="list-variado"></tbody>
+            </table>
+            <button class="btn-add" onclick="addRow('variado')">+ Item Variado</button>
+        </div>
+        <div style="padding: 10px; text-align: center; border-top: 1px solid var(--border);">
+            <div class="kpi-label">SUBTOTAL</div>
+            <div id="sub-variado" style="font-weight: bold; color: var(--yellow);">R$ 0</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title" style="color: var(--purple);">INVESTIMENTOS</div>
+        <div class="scroll-area">
+            <table>
+                <thead><tr style="color: var(--text-dim);"><th>TIPO</th><th>VALOR</th><th></th></tr></thead>
+                <tbody id="list-invest"></tbody>
+            </table>
+            <button class="btn-add" onclick="addRow('invest')">+ Aporte</button>
+        </div>
+        <div style="padding: 10px; text-align: center; border-top: 1px solid var(--border);">
+            <div class="kpi-label">SUBTOTAL</div>
+            <div id="sub-invest" style="font-weight: bold; color: var(--purple);">R$ 0</div>
+        </div>
+    </div>
+    <div class="footer-summary">
+        <div class="kpi-card" style="border: none;">
+            <div class="kpi-label">TOTAL GASTOS</div>
+            <div class="kpi-value" id="val-total-gastos">R$ 0</div>
+        </div>
+        <div class="kpi-card" style="border: none;">
+            <div class="kpi-label">SALDO FINAL</div>
+            <div class="kpi-value" id="val-saldo-final">R$ 0</div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const STORAGE_KEY = 'financeiro_pro_v5'; // Chave única para o banco de dados
+    const PROFILES = [
+        { id: 'klebson', name: 'Klebson', pin: '2021', class: 'avatar-red' },
+        { id: 'anderson', name: 'Anderson', pin: '1919', class: 'avatar-blue' },
+        { id: 'vinicius', name: 'Vinicius', pin: '1234', class: 'avatar-green' },
+        { id: 'magnata', name: 'Magnata', pin: '0000', class: 'avatar-yellow' },
+        { id: 'repotado', name: 'Repotado', pin: '1111', class: 'avatar-purple' }
+    ];
+
+    const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    let mesAtivo = new Date().getMonth(); 
+    let currentProfile = null; 
+    let db = null; // Memória ativa do perfil logado
+    let tempTargetProfile = null;
+    let chartDailyMeta, chartGauge, chartDaily, chartMonthly;
+
+    window.onload = initProfileScreen;
+
+    function initProfileScreen() {
+        document.getElementById('main-header').style.display = 'none';
+        document.querySelectorAll('main').forEach(m => m.classList.remove('active'));
+        document.getElementById('profile-lock-screen').classList.remove('hidden');
+
+        const list = document.getElementById('profile-list');
+        list.innerHTML = '';
+        PROFILES.forEach(p => {
+            list.innerHTML += `
+                <div class="profile-item" onclick="askPin('${p.id}')">
+                    <div class="profile-avatar ${p.class}">${p.name[0]}</div>
+                    <div class="profile-name">${p.name}</div>
+                </div>`;
+        });
+    }
+
+    function askPin(profileId) {
+        tempTargetProfile = PROFILES.find(p => p.id === profileId);
+        document.getElementById('pin-profile-name').innerText = tempTargetProfile.name;
+        const preview = document.getElementById('pin-avatar-preview');
+        preview.className = `profile-avatar ${tempTargetProfile.class}`;
+        preview.innerText = tempTargetProfile.name[0];
+        document.getElementById('password-modal').style.display = 'flex';
+        const input = document.getElementById('pin-input');
+        input.value = '';
+        input.focus();
+    }
+
+    function closePinModal() {
+        document.getElementById('password-modal').style.display = 'none';
+    }
+
+    document.getElementById('pin-input').addEventListener('input', function() {
+        if (this.value === tempTargetProfile.pin) {
+            login(tempTargetProfile.id);
+        } else if (this.value.length >= 4) {
+            document.getElementById('pin-error').style.display = 'block';
+            this.value = '';
+            setTimeout(() => document.getElementById('pin-error').style.display = 'none', 1500);
+        }
+    });
+
+    function login(profileId) {
+        currentProfile = profileId;
+        closePinModal();
+        document.getElementById('profile-lock-screen').classList.add('hidden');
+        document.getElementById('main-header').style.display = 'flex';
+        
+        const profile = PROFILES.find(p => p.id === profileId);
+        document.getElementById('display-user-name').innerText = profile.name;
+        const av = document.getElementById('user-avatar-current');
+        av.className = `user-avatar-small ${profile.class}`;
+        av.innerText = profile.name[0];
+
+        // Carrega banco total e filtra o perfil
+        const all = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        if (!all[currentProfile]) {
+            all[currentProfile] = createEmptyProfile();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+        }
+        db = all[currentProfile];
+
+        initCharts();
+        showTab('cpa-bau');
+    }
+
+    function logout() {
+        db = null;
+        currentProfile = null;
+        location.reload();
+    }
+
+    function saveLocal() {
+        if (!currentProfile || !db) return;
+        const all = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        all[currentProfile] = db;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    }
+
+    function createEmptyProfile() {
+        const obj = { metaDiaria: 420, meses: {} };
+        meses.forEach(m => {
+            obj.meses[m] = { lucro: 0, gasto: 0, dias: {}, fixo: [], variado: [], invest: [], cpa: {} };
+        });
+        return obj;
+    }
+
+    function showTab(tab) {
+        document.querySelectorAll('main').forEach(m => m.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`view-${tab}`).classList.add('active');
+        document.getElementById(`tab-${tab}`).classList.add('active');
+        document.getElementById('month-selector').style.visibility = (tab === 'cpa-bau') ? 'hidden' : 'visible';
+        render();
+    }
+
+    function changeMonth(dir) {
+        mesAtivo = (mesAtivo + dir + 12) % 12;
+        render();
+    }
+
+    function render() {
+        if (!db) return;
+        const nomeM = meses[mesAtivo];
+        document.getElementById('monthTitle').innerText = nomeM;
+        const m = db.meses[nomeM];
+
+        // Meta
+        document.getElementById('input-meta-diaria').value = db.metaDiaria;
+
+        // Tabela CPA
+        const tCpa = document.getElementById('table-cpa-body');
+        tCpa.innerHTML = '';
+        for (let i = 1; i <= 31; i++) {
+            const r = m.cpa[i] || { dep: 0, saq: 0, bau: 0, bon: 0 };
+            const lucro = (r.saq + r.bau + r.bon) - r.dep;
+            tCpa.innerHTML += `
+                <tr>
+                    <td>${i}</td>
+                    <td><input type="number" value="${r.dep || ''}" oninput="updateCPA(${i}, 'dep', this.value)"></td>
+                    <td><input type="number" value="${r.saq || ''}" oninput="updateCPA(${i}, 'saq', this.value)"></td>
+                    <td><input type="number" value="${r.bau || ''}" oninput="updateCPA(${i}, 'bau', this.value)"></td>
+                    <td class="${r.bon > 0 ? 'cell-bonus pos' : ''}"><input type="number" value="${r.bon || ''}" oninput="updateCPA(${i}, 'bon', this.value)"></td>
+                    <td id="cpa-lucro-${i}" class="cell-lucro ${lucro > 0 ? 'pos' : (lucro < 0 ? 'neg' : '')}">${lucro.toLocaleString('pt-BR')}</td>
+                </tr>`;
+        }
+
+        // Tabela Manual
+        const tDias = document.getElementById('table-dias');
+        tDias.innerHTML = '';
+        for(let i=1; i<=31; i++) {
+            tDias.innerHTML += `<tr><td>Dia ${i}</td><td class="bg-neutral-input"><input type="number" value="${m.dias[i]||''}" oninput="updateDia(${i}, this.value)"></td></tr>`;
+        }
+
+        // Gastos
+        const renderG = (id, type, cls) => {
+            const el = document.getElementById(id); el.innerHTML = '';
+            (m[type]||[]).forEach((it, idx) => {
+                el.innerHTML += `<tr>
+                    <td><input type="text" value="${it.desc}" oninput="updateGText('${type}',${idx},this.value)"></td>
+                    <td class="${cls}"><input type="number" value="${it.val||''}" oninput="updateGVal('${type}',${idx},this.value)"></td>
+                    <td><span class="del-row" onclick="removeRow('${type}',${idx})">×</span></td>
+                </tr>`;
+            });
+        };
+        renderG('list-fixo', 'fixo', 'bg-green-input');
+        renderG('list-variado', 'variado', 'bg-yellow-input');
+        renderG('list-invest', 'invest', 'bg-purple-input');
+
+        calculate();
+    }
+
+    function calculate() {
+        if (!db) return;
+        const m = db.meses[meses[mesAtivo]];
+        m.lucro = Object.values(m.dias).reduce((a,b) => a+(Number(b)||0), 0);
+
+        let totalLucroCPA = 0, totalDep = 0, totalSaq = 0;
+        for (let i = 1; i <= 31; i++) {
+            const r = m.cpa[i] || { dep: 0, saq: 0, bau: 0, bon: 0 };
+            const L = (r.saq + r.bau + r.bon) - r.dep;
+            totalLucroCPA += L; totalDep += r.dep; totalSaq += r.saq;
+            const cell = document.getElementById(`cpa-lucro-${i}`);
+            if(cell) { 
+                cell.innerText = L.toLocaleString('pt-BR'); 
+                cell.className = 'cell-lucro ' + (L>0?'pos':(L<0?'neg':'')); 
+            }
+        }
+
+        const meta = db.metaDiaria || 420;
+        const p = Math.min(100, Math.max(0, (totalLucroCPA / meta) * 100));
+        const lack = Math.max(0, meta - totalLucroCPA);
+        document.getElementById('label-meta-percent').innerText = `${Math.floor(p)}%`;
+        document.getElementById('label-meta-falta').innerText = lack > 0 ? `Faltam R$ ${lack.toLocaleString('pt-BR')}` : 'Meta Concluída!';
+        const st = document.getElementById('status-meta');
+        st.innerText = lack > 0 ? 'EM ANDAMENTO' : 'CONCLUÍDO';
+        st.style.background = lack > 0 ? 'rgba(47, 129, 247, 0.2)' : 'rgba(63, 185, 80, 0.2)';
+        if(chartDailyMeta) { chartDailyMeta.data.datasets[0].data = [totalLucroCPA, Math.max(0, meta - totalLucroCPA)]; chartDailyMeta.update(); }
+
+        document.getElementById('cpa-total-lucro').innerText = `R$ ${totalLucroCPA.toLocaleString('pt-BR')}`;
+        document.getElementById('cpa-total-deposito').innerText = `R$ ${totalDep.toLocaleString('pt-BR')}`;
+        document.getElementById('cpa-total-saque').innerText = `R$ ${totalSaq.toLocaleString('pt-BR')}`;
+
+        const sum = t => (m[t]||[]).reduce((a,b) => a+(Number(b.val)||0), 0);
+        const sF = sum('fixo'), sV = sum('variado'), sI = sum('invest');
+        m.gasto = sF+sV+sI;
+        document.getElementById('sub-fixo').innerText = `R$ ${sF.toLocaleString('pt-BR')}`;
+        document.getElementById('sub-variado').innerText = `R$ ${sV.toLocaleString('pt-BR')}`;
+        document.getElementById('sub-invest').innerText = `R$ ${sI.toLocaleString('pt-BR')}`;
+        document.getElementById('val-lucro-mes').innerText = `R$ ${m.lucro.toLocaleString('pt-BR')}`;
+        document.getElementById('val-total-gastos').innerText = `R$ ${m.gasto.toLocaleString('pt-BR')}`;
+        const saldo = m.lucro - m.gasto;
+        const sEl = document.getElementById('val-saldo-final');
+        sEl.innerText = `R$ ${saldo.toLocaleString('pt-BR')}`; sEl.style.color = saldo>=0?'var(--green)':'var(--red)';
+
+        const totalA = meses.reduce((a,c) => a+(db.meses[c]?.lucro||0), 0);
+        document.getElementById('val-total-anual').innerText = `R$ ${totalA.toLocaleString('pt-BR')}`;
+        document.getElementById('val-percent-meta').innerText = `${((totalA/150000)*100).toFixed(1)}%`;
+        if (chartGauge) { chartGauge.data.datasets[0].data = [totalA, Math.max(0, 150000 - totalA)]; chartGauge.update(); }
+
+        const histBody = document.getElementById('hist-lucro-body'); histBody.innerHTML = '';
+        meses.forEach(mn => {
+            const l = db.meses[mn].lucro || 0;
+            histBody.innerHTML += `<tr><td>${mn}</td><td style="color:var(--blue);font-weight:bold">R$ ${l.toLocaleString('pt-BR')}</td></tr>`;
+        });
+
+        if(chartDaily) { chartDaily.data.datasets[0].data = Array.from({length:31}, (_,i) => Number(m.dias[i+1]) || 0); chartDaily.update(); }
+        if(chartMonthly) { chartMonthly.data.datasets[0].data = meses.map(mn => db.meses[mn].lucro || 0); chartMonthly.update(); }
+
+        saveLocal();
+    }
+
+    function updateDailyMeta(v) { db.metaDiaria = Number(v) || 0; calculate(); }
+    function updateCPA(l, c, v) {
+        const m = db.meses[meses[mesAtivo]];
+        if (!m.cpa[l]) m.cpa[l] = { dep: 0, saq: 0, bau: 0, bon: 0 };
+        m.cpa[l][c] = Number(v) || 0;
+        calculate();
+    }
+    function updateDia(d, v) { db.meses[meses[mesAtivo]].dias[d] = v; calculate(); }
+    function updateGText(t, i, v) { db.meses[meses[mesAtivo]][t][i].desc = v; saveLocal(); }
+    function updateGVal(t, i, v) { db.meses[meses[mesAtivo]][t][i].val = v; calculate(); }
+    function addRow(t) { db.meses[meses[mesAtivo]][t].push({ desc: "", val: 0 }); render(); }
+    function removeRow(t, i) { db.meses[meses[mesAtivo]][t].splice(i, 1); render(); }
+    function resetData() { if(confirm("Deseja apagar todos os seus dados?")) { db = createEmptyProfile(); render(); } }
+
+    function initCharts() {
+        const pieCfg = { type: 'doughnut', data: { datasets: [{ data: [0, 100], backgroundColor: ['#3fb950', '#21262d'], borderWidth: 0, cutout: '80%' }] }, options: { events: [], animation: { duration: 800 } } };
+        if (chartDailyMeta) chartDailyMeta.destroy();
+        chartDailyMeta = new Chart(document.getElementById('chartDailyMeta'), JSON.parse(JSON.stringify(pieCfg)));
+        if (chartGauge) chartGauge.destroy();
+        let g = JSON.parse(JSON.stringify(pieCfg)); g.data.datasets[0].backgroundColor = ['#2f81f7', '#21262d'];
+        chartGauge = new Chart(document.getElementById('chartGauge'), g);
+        if (chartDaily) chartDaily.destroy();
+        chartDaily = new Chart(document.getElementById('chartDaily'), { type: 'bar', data: { labels: Array.from({length:31}, (_,i)=>i+1), datasets: [{ label: 'Lucro', data: [], backgroundColor: '#2f81f7', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { display: false }, x: { grid: { display: false }, ticks: { color: '#8b949e', font: { size: 9 } } } } } });
+        if (chartMonthly) chartMonthly.destroy();
+        chartMonthly = new Chart(document.getElementById('chartMonthly'), { type: 'bar', data: { labels: meses.map(m => m.substring(0,3)), datasets: [{ label: 'Mensal', data: [], backgroundColor: '#2f81f7', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { display: false }, x: { grid: { display: false }, ticks: { color: '#8b949e', font: { size: 9 } } } } } });
+    }
+</script>
+</body>
+</html>
